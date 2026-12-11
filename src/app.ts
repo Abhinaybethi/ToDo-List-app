@@ -118,6 +118,13 @@ class TaskFlowApp {
   private readonly mobileMenuBtn = this.getElement<HTMLButtonElement>('mobile-menu-btn');
   private readonly sidebarCloseBtn = this.getElement<HTMLButtonElement>('sidebar-close-btn');
   private readonly navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nav-item[data-filter]'));
+  private readonly mainContent = this.getElement<HTMLElement>('main-content');
+  private readonly pageTitle = this.getElement<HTMLElement>('page-title');
+  private readonly pageSubtitle = this.getElement<HTMLElement>('page-subtitle');
+  private readonly statsSection = this.getElement<HTMLElement>('stats-section');
+  private readonly progressSection = this.getElement<HTMLElement>('progress-section');
+  private readonly tasksHeading = this.getElement<HTMLElement>('tasks-heading');
+  private readonly tasksSubtitle = this.getElement<HTMLElement>('tasks-subtitle');
 
   private readonly newTaskBtn = this.getElement<HTMLButtonElement>('new-task-btn');
   private readonly searchInput = this.getElement<HTMLInputElement>('task-search');
@@ -323,6 +330,7 @@ class TaskFlowApp {
     this.updateNavCounts(stats.total, stats.completed, stats.pending, stats.overdue);
     this.updateActiveFilterChips();
     this.syncActiveNav();
+    this.syncMainView();
   }
 
   private handleTaskFormSubmit(draft: { name: string; dueDate: string }, editingId: string | null) {
@@ -501,6 +509,28 @@ class TaskFlowApp {
     this.filterSelect.value = filter;
     this.syncActiveNav();
     this.render();
+    // Keyboard and screen-reader users land directly in the updated center view.
+    this.mainContent.focus({ preventScroll: true });
+    this.mainContent.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }
+
+  private syncMainView(): void {
+    const view = this.state.activeNav;
+    const titles: Record<string, { title: string; subtitle: string; tasksHeading: string; tasksSubtitle: string }> = {
+      overview: { title: 'My Dashboard', subtitle: 'Plan clearly, focus deeply, and finish what matters.', tasksHeading: 'Your tasks', tasksSubtitle: 'Stay on top of what needs to get done.' },
+      'all-tasks': { title: 'All Tasks', subtitle: 'Everything on your list, organized in one place.', tasksHeading: 'All Tasks', tasksSubtitle: 'View and manage every task.' },
+      pending: { title: 'Pending Tasks', subtitle: 'Focus on what still needs to be done.', tasksHeading: 'Pending Tasks', tasksSubtitle: 'Incomplete tasks, including overdue items.' },
+      completed: { title: 'Completed Tasks', subtitle: 'See what you have accomplished.', tasksHeading: 'Completed Tasks', tasksSubtitle: 'Tasks you have finished.' },
+      overdue: { title: 'Overdue Tasks', subtitle: 'Give past-due tasks your attention.', tasksHeading: 'Overdue Tasks', tasksSubtitle: 'Incomplete tasks with a due date before today.' }
+    };
+    const selected = titles[view] ?? titles.overview;
+    this.pageTitle.textContent = selected.title;
+    this.pageSubtitle.textContent = selected.subtitle;
+    this.tasksHeading.textContent = selected.tasksHeading;
+    this.tasksSubtitle.textContent = selected.tasksSubtitle;
+    const isOverview = view === 'overview';
+    this.statsSection.hidden = !isOverview;
+    this.progressSection.hidden = !isOverview;
   }
 
   private syncActiveNav(): void {
@@ -519,7 +549,7 @@ class TaskFlowApp {
   private findNavForFilter(filter: TaskFilter): string {
     // Prefer keeping overview/all-tasks distinction if already matching, else pick first.
     if (filter === TaskFilter.All) {
-      return this.state.activeNav === 'all-tasks' ? 'all-tasks' : 'overview';
+      return 'all-tasks';
     }
     return filter;
   }
