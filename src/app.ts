@@ -128,6 +128,7 @@ class TaskFlowApp {
 
   private readonly newTaskBtn = this.getElement<HTMLButtonElement>('new-task-btn');
   private readonly searchInput = this.getElement<HTMLInputElement>('task-search');
+  private readonly searchClearBtn = this.getElement<HTMLButtonElement>('search-clear-btn');
   private readonly filterSelect = this.getElement<HTMLSelectElement>('filter-select');
   private readonly sortSelect = this.getElement<HTMLSelectElement>('sort-select');
   private readonly currentDateText = this.getElement<HTMLElement>('current-date-text');
@@ -251,12 +252,21 @@ class TaskFlowApp {
 
     this.searchInput.addEventListener('input', () => {
       this.state.search = this.searchInput.value;
+      this.syncSearchClearButton();
       this.render();
+    });
+
+    this.searchClearBtn.addEventListener('click', () => {
+      this.state.search = '';
+      this.searchInput.value = '';
+      this.syncSearchClearButton();
+      this.render();
+      this.searchInput.focus();
     });
 
     this.filterSelect.addEventListener('change', () => {
       const value = this.parseFilter(this.filterSelect.value);
-      this.setFilter(value, this.findNavForFilter(value));
+      this.setFilter(value, this.findNavForFilter(value), { resetSearch: true });
     });
 
     this.sortSelect.addEventListener('change', () => {
@@ -268,8 +278,17 @@ class TaskFlowApp {
       btn.addEventListener('click', () => {
         const filter = this.parseFilter(btn.dataset.filter ?? 'all');
         const nav = btn.dataset.nav ?? filter;
-        this.setFilter(filter, nav);
+        this.setFilter(filter, nav, { resetSearch: true });
         this.closeSidebar();
+      });
+    }
+
+    const statCards = Array.from(document.querySelectorAll<HTMLButtonElement>('.stat-card-button[data-filter]'));
+    for (const card of statCards) {
+      card.addEventListener('click', () => {
+        const filter = this.parseFilter(card.dataset.filter ?? 'all');
+        const nav = card.dataset.nav ?? filter;
+        this.setFilter(filter, nav, { resetSearch: true });
       });
     }
 
@@ -503,15 +522,24 @@ class TaskFlowApp {
     return this.confirmModal.classList.contains('is-open');
   }
 
-  private setFilter(filter: TaskFilter, activeNav: string): void {
+  private setFilter(filter: TaskFilter, activeNav: string, options?: { resetSearch?: boolean }): void {
     this.state.filter = filter;
     this.state.activeNav = activeNav;
+    if (options?.resetSearch) {
+      this.state.search = '';
+      this.searchInput.value = '';
+      this.syncSearchClearButton();
+    }
     this.filterSelect.value = filter;
     this.syncActiveNav();
     this.render();
     // Keyboard and screen-reader users land directly in the updated center view.
     this.mainContent.focus({ preventScroll: true });
     this.mainContent.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }
+
+  private syncSearchClearButton(): void {
+    this.searchClearBtn.hidden = this.searchInput.value.trim().length === 0;
   }
 
   private syncMainView(): void {
@@ -523,7 +551,11 @@ class TaskFlowApp {
       completed: { title: 'Completed Tasks', subtitle: 'See what you have accomplished.', tasksHeading: 'Completed Tasks', tasksSubtitle: 'Tasks you have finished.' },
       overdue: { title: 'Overdue Tasks', subtitle: 'Give past-due tasks your attention.', tasksHeading: 'Overdue Tasks', tasksSubtitle: 'Incomplete tasks with a due date before today.' }
     };
-    const selected = titles[view] ?? titles.overview;
+    const fallback = titles['overview'];
+    const selected = titles[view] ?? fallback;
+    if (!selected) {
+      return;
+    }
     this.pageTitle.textContent = selected.title;
     this.pageSubtitle.textContent = selected.subtitle;
     this.tasksHeading.textContent = selected.tasksHeading;
@@ -585,6 +617,7 @@ class TaskFlowApp {
     this.filterSelect.value = this.state.filter;
     this.sortSelect.value = this.state.sort;
     this.searchInput.value = this.state.search;
+    this.syncSearchClearButton();
   }
 
   private parseFilter(value: string): TaskFilter {

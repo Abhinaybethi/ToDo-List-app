@@ -56,6 +56,7 @@ export class TaskFormComponent {
     }
     this.clearErrors();
     this.updateNameCount();
+    this.setSubmitting(false);
     this.openModal();
   }
 
@@ -72,6 +73,7 @@ export class TaskFormComponent {
     this.els.dueDateInput.value = task.dueDate;
     this.clearErrors();
     this.updateNameCount();
+    this.setSubmitting(false);
     this.openModal();
   }
 
@@ -124,20 +126,35 @@ export class TaskFormComponent {
   }
 
   private handleSubmit(): void {
+    const submitBtn = this.els.form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn?.disabled) {
+      return;
+    }
+
     const draft: TaskDraft = {
       name: this.els.nameInput.value,
       dueDate: this.els.dueDateInput.value
     };
 
     this.clearErrors();
+    if (submitBtn) {
+      submitBtn.disabled = true;
+    }
+
     const result = this.handlers.onSubmit(draft, this.editingId);
 
     if (!result.ok) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+      }
       this.showErrors(result);
       return;
     }
 
     const mode = this.mode;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+    }
     this.close();
     this.handlers.onSuccess(result, mode);
   }
@@ -173,6 +190,13 @@ export class TaskFormComponent {
     this.els.dueDateInput.classList.remove('has-error');
     this.els.nameInput.removeAttribute('aria-invalid');
     this.els.dueDateInput.removeAttribute('aria-invalid');
+  }
+
+  private setSubmitting(isSubmitting: boolean): void {
+    const submitBtn = this.els.form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = isSubmitting;
+    }
   }
 
   private openModal(): void {

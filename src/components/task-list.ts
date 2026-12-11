@@ -307,46 +307,36 @@ export class TaskListComponent {
     }
 
     const hasSearch = viewState.search.trim().length > 0;
-    const isFiltered = viewState.filter !== TaskFilter.All;
 
-    if (viewState.totalCount === 0) {
-      this.els.emptyTitle.textContent = 'No tasks yet';
-      this.els.emptyMessage.textContent = 'Create your first task to start building momentum and keep your day organized.';
-      this.els.emptyCreateBtn.hidden = false;
-      return;
-    }
-
-    this.els.emptyCreateBtn.hidden = false;
-
-    if (hasSearch && isFiltered) {
-      this.els.emptyTitle.textContent = 'No matching tasks';
-      this.els.emptyMessage.textContent = 'No tasks match your search and the selected filter. Try a different keyword or filter.';
-      return;
-    }
-
+    // Search takes precedence when a query is active.
     if (hasSearch) {
-      this.els.emptyTitle.textContent = 'No matching tasks';
-      this.els.emptyMessage.textContent = `No tasks match "${viewState.search.trim()}". Try a different search term.`;
+      this.els.emptyTitle.textContent = 'No matching tasks found';
+      this.els.emptyMessage.textContent = 'Try a different keyword, clear the search, or switch views.';
+      this.els.emptyCreateBtn.hidden = true;
       return;
     }
 
     switch (viewState.filter) {
       case TaskFilter.Pending:
-        this.els.emptyTitle.textContent = 'No pending tasks';
-        this.els.emptyMessage.textContent = 'You have no pending tasks. Everything on your list is complete or you can add a new task.';
+        this.els.emptyTitle.textContent = "You're all caught up.";
+        this.els.emptyMessage.textContent = 'No pending tasks right now.';
+        this.els.emptyCreateBtn.hidden = true;
         break;
       case TaskFilter.Completed:
-        this.els.emptyTitle.textContent = 'No completed tasks yet';
-        this.els.emptyMessage.textContent = 'Tasks you mark as completed will appear here.';
+        this.els.emptyTitle.textContent = 'No completed tasks yet.';
+        this.els.emptyMessage.textContent = 'Completed tasks will appear here once you finish something.';
+        this.els.emptyCreateBtn.hidden = true;
         break;
       case TaskFilter.Overdue:
-        this.els.emptyTitle.textContent = 'No overdue tasks';
-        this.els.emptyMessage.textContent = 'Nice work — nothing is overdue right now.';
+        this.els.emptyTitle.textContent = 'No overdue tasks.';
+        this.els.emptyMessage.textContent = "You're on track.";
+        this.els.emptyCreateBtn.hidden = true;
         break;
       case TaskFilter.All:
       default:
-        this.els.emptyTitle.textContent = 'No tasks to show';
-        this.els.emptyMessage.textContent = 'Try adjusting your filters or create a new task.';
+        this.els.emptyTitle.textContent = 'No tasks yet.';
+        this.els.emptyMessage.textContent = 'Create your first task.';
+        this.els.emptyCreateBtn.hidden = false;
         break;
     }
   }
