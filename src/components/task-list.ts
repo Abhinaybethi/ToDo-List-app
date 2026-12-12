@@ -1,10 +1,9 @@
-import type { Task } from '../types/task.js';
+﻿import type { Task } from '../types/task.js';
 import { TaskFilter } from '../types/task.js';
 import { formatDateForDisplay, getTodayLocalDateString, isOverdue } from '../utils/date.utils.js';
 
 export interface TaskListElements {
-  tableBody: HTMLTableSectionElement;
-  cardsContainer: HTMLElement;
+  listContainer: HTMLElement;
   emptyState: HTMLElement;
   emptyTitle: HTMLElement;
   emptyMessage: HTMLElement;
@@ -25,14 +24,14 @@ export interface TaskListViewState {
   totalCount: number;
 }
 
-function getStatusLabel(task: Task, today: string): { label: string; className: string } {
+function getStatusLabel(task: Task, today: string): { label: string; tone: 'completed' | 'pending' | 'overdue' } {
   if (task.completed) {
-    return { label: 'Completed', className: 'badge-completed' };
+    return { label: 'Completed', tone: 'completed' };
   }
   if (isOverdue(task.dueDate, false, today)) {
-    return { label: 'Overdue', className: 'badge-overdue' };
+    return { label: 'Overdue', tone: 'overdue' };
   }
-  return { label: 'Pending', className: 'badge-pending' };
+  return { label: 'Pending', tone: 'pending' };
 }
 
 function createSvgIcon(paths: string[], size: number = 16): SVGSVGElement {
@@ -46,7 +45,7 @@ function createSvgIcon(paths: string[], size: number = 16): SVGSVGElement {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', '1.8');
+    path.setAttribute('stroke-width', '1.7');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
@@ -66,29 +65,18 @@ export class TaskListComponent {
 
   public render(tasks: Task[], viewState: TaskListViewState): void {
     const today = getTodayLocalDateString();
-    this.renderTable(tasks, today);
-    this.renderCards(tasks, today);
+    this.renderList(tasks, today);
     this.renderEmptyState(tasks.length, viewState);
     this.renderResultsPill(tasks.length, viewState.totalCount, viewState.search, viewState.filter);
   }
 
   private bind(): void {
-    // Event delegation for table actions.
-    this.els.tableBody.addEventListener('click', (event: MouseEvent) => {
+    this.els.listContainer.addEventListener('click', (event: MouseEvent) => {
       this.handleActionEvent(event);
     });
-    this.els.tableBody.addEventListener('change', (event: Event) => {
+    this.els.listContainer.addEventListener('change', (event: Event) => {
       this.handleToggleEvent(event);
     });
-
-    // Event delegation for card actions.
-    this.els.cardsContainer.addEventListener('click', (event: MouseEvent) => {
-      this.handleActionEvent(event);
-    });
-    this.els.cardsContainer.addEventListener('change', (event: Event) => {
-      this.handleToggleEvent(event);
-    });
-
     this.els.emptyCreateBtn.addEventListener('click', () => {
       this.handlers.onEmptyCreate();
     });
@@ -120,182 +108,105 @@ export class TaskListComponent {
     this.handlers.onToggle(taskId);
   }
 
-  private renderTable(tasks: Task[], today: string): void {
-    this.els.tableBody.replaceChildren();
+  private renderList(tasks: Task[], today: string): void {
+    this.els.listContainer.replaceChildren();
 
     for (const task of tasks) {
-      const tr = document.createElement('tr');
-      tr.dataset.taskId = task.id;
+      const row = document.createElement('div');
+      row.className = 'task-row' + (task.completed ? ' is-completed' : '');
+      row.dataset.taskId = task.id;
+      row.setAttribute('role', 'listitem');
 
-      // Checkbox cell
-      const tdCheck = document.createElement('td');
-      tdCheck.className = 'col-status';
-      const checkboxWrap = document.createElement('div');
-      checkboxWrap.className = 'checkbox-wrap';
+      // Checkbox
+      const checkWrap = document.createElement('label');
+      checkWrap.className = 'task-check-wrap';
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.className = 'task-checkbox';
+      checkbox.className = 'task-checkbox-input';
       checkbox.checked = task.completed;
       checkbox.dataset.action = 'toggle';
       checkbox.dataset.taskId = task.id;
       checkbox.setAttribute('aria-label', `Mark "${task.name}" as ${task.completed ? 'pending' : 'completed'}`);
-      checkboxWrap.appendChild(checkbox);
-      tdCheck.appendChild(checkboxWrap);
+      const checkVisual = document.createElement('span');
+      checkVisual.className = 'task-checkbox-visual';
+      checkVisual.setAttribute('aria-hidden', 'true');
+      // checkmark icon
+      const checkSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      checkSvg.setAttribute('width', '12');
+      checkSvg.setAttribute('height', '12');
+      checkSvg.setAttribute('viewBox', '0 0 24 24');
+      checkSvg.setAttribute('fill', 'none');
+      const checkPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      checkPath.setAttribute('d', 'M5 12.5L10 17.5L19 7');
+      checkPath.setAttribute('stroke', 'currentColor');
+      checkPath.setAttribute('stroke-width', '2.2');
+      checkPath.setAttribute('stroke-linecap', 'round');
+      checkPath.setAttribute('stroke-linejoin', 'round');
+      checkSvg.appendChild(checkPath);
+      checkVisual.appendChild(checkSvg);
+      checkWrap.append(checkbox, checkVisual);
 
-      // Name cell
-      const tdName = document.createElement('td');
-      tdName.className = 'col-name';
-      const nameWrap = document.createElement('div');
-      nameWrap.className = 'task-name-wrap';
+      // Main content
+      const main = document.createElement('div');
+      main.className = 'task-main';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'task-name-row';
       const nameEl = document.createElement('p');
       nameEl.className = 'task-name' + (task.completed ? ' is-completed' : '');
-      nameEl.textContent = task.name; // Safe: textContent
-      nameWrap.appendChild(nameEl);
-      const metaEl = document.createElement('p');
-      metaEl.className = 'task-meta';
-      metaEl.textContent = task.completed ? 'Completed' : (isOverdue(task.dueDate, false, today) ? 'Past due date' : 'On your list');
-      nameWrap.appendChild(metaEl);
-      tdName.appendChild(nameWrap);
+      nameEl.textContent = task.name; // Safe
+      nameRow.appendChild(nameEl);
+      main.appendChild(nameRow);
 
-      // Due date cell
-      const tdDue = document.createElement('td');
-      tdDue.className = 'col-due';
-      const dueEl = document.createElement('span');
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      const due = document.createElement('span');
       const overdue = isOverdue(task.dueDate, task.completed, today);
-      dueEl.className = 'due-date' + (overdue ? ' is-overdue' : '');
-      dueEl.textContent = formatDateForDisplay(task.dueDate);
-      tdDue.appendChild(dueEl);
+      due.className = 'task-due' + (overdue ? ' is-overdue' : '');
+      due.textContent = `Due ${formatDateForDisplay(task.dueDate)}`;
+      meta.appendChild(due);
 
-      // Status cell
-      const tdStatus = document.createElement('td');
-      tdStatus.className = 'col-badge';
-      tdStatus.appendChild(this.createBadge(task, today));
+      const status = getStatusLabel(task, today);
+      const badge = document.createElement('span');
+      badge.className = `task-status task-status-${status.tone}`;
+      const dot = document.createElement('span');
+      dot.className = 'task-status-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      const badgeText = document.createElement('span');
+      badgeText.textContent = status.label;
+      badge.append(dot, badgeText);
+      meta.appendChild(badge);
 
-      // Actions cell
-      const tdActions = document.createElement('td');
-      tdActions.className = 'col-actions actions-cell';
-      const actionGroup = document.createElement('div');
-      actionGroup.className = 'action-group';
+      main.appendChild(meta);
+
+      // Actions
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'action-btn action-btn-edit';
+      editBtn.className = 'task-action-btn';
       editBtn.dataset.action = 'edit';
       editBtn.dataset.taskId = task.id;
       editBtn.setAttribute('aria-label', `Edit "${task.name}"`);
       editBtn.title = 'Edit task';
       editBtn.appendChild(createSvgIcon(['M4 20H20', 'M16.5 3.5L20.5 7.5L8 20H4V16L16.5 3.5Z']));
-      actionGroup.appendChild(editBtn);
+      actions.appendChild(editBtn);
 
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
-      deleteBtn.className = 'action-btn action-btn-delete';
+      deleteBtn.className = 'task-action-btn task-action-btn-danger';
       deleteBtn.dataset.action = 'delete';
       deleteBtn.dataset.taskId = task.id;
       deleteBtn.setAttribute('aria-label', `Delete "${task.name}"`);
       deleteBtn.title = 'Delete task';
       deleteBtn.appendChild(createSvgIcon(['M5 7H19', 'M9 7V5H15V7', 'M9 11V16', 'M15 11V16', 'M7 7L8 19H16L17 7']));
-      actionGroup.appendChild(deleteBtn);
+      actions.appendChild(deleteBtn);
 
-      tdActions.appendChild(actionGroup);
-
-      tr.append(tdCheck, tdName, tdDue, tdStatus, tdActions);
-      this.els.tableBody.appendChild(tr);
+      row.append(checkWrap, main, actions);
+      this.els.listContainer.appendChild(row);
     }
-  }
-
-  private renderCards(tasks: Task[], today: string): void {
-    this.els.cardsContainer.replaceChildren();
-
-    for (const task of tasks) {
-      const card = document.createElement('article');
-      card.className = 'task-card';
-      card.dataset.taskId = task.id;
-
-      const top = document.createElement('div');
-      top.className = 'task-card-top';
-
-      const checkWrap = document.createElement('div');
-      checkWrap.className = 'task-card-check';
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'task-checkbox';
-      checkbox.checked = task.completed;
-      checkbox.dataset.action = 'toggle';
-      checkbox.dataset.taskId = task.id;
-      checkbox.setAttribute('aria-label', `Mark "${task.name}" as ${task.completed ? 'pending' : 'completed'}`);
-      checkWrap.appendChild(checkbox);
-
-      const main = document.createElement('div');
-      main.className = 'task-card-main';
-
-      const titleRow = document.createElement('div');
-      titleRow.className = 'task-card-title-row';
-      const nameEl = document.createElement('p');
-      nameEl.className = 'task-card-name' + (task.completed ? ' is-completed' : '');
-      nameEl.textContent = task.name; // Safe
-      titleRow.appendChild(nameEl);
-      main.appendChild(titleRow);
-
-      const meta = document.createElement('div');
-      meta.className = 'task-card-meta';
-
-      const dueItem = document.createElement('span');
-      dueItem.className = 'task-card-meta-item due-date' + (isOverdue(task.dueDate, task.completed, today) ? ' is-overdue' : '');
-      dueItem.textContent = `Due ${formatDateForDisplay(task.dueDate)}`;
-      meta.appendChild(dueItem);
-
-      main.appendChild(meta);
-      top.append(checkWrap, main);
-
-      const footer = document.createElement('div');
-      footer.className = 'task-card-footer';
-      footer.appendChild(this.createBadge(task, today));
-
-      const actions = document.createElement('div');
-      actions.className = 'task-card-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'card-action-btn';
-      editBtn.dataset.action = 'edit';
-      editBtn.dataset.taskId = task.id;
-      editBtn.setAttribute('aria-label', `Edit "${task.name}"`);
-      editBtn.appendChild(createSvgIcon(['M4 20H20', 'M16.5 3.5L20.5 7.5L8 20H4V16L16.5 3.5Z']));
-      const editText = document.createElement('span');
-      editText.textContent = 'Edit';
-      editBtn.appendChild(editText);
-
-      const deleteBtn = document.createElement('button');
-      deleteBtn.type = 'button';
-      deleteBtn.className = 'card-action-btn card-action-btn-danger';
-      deleteBtn.dataset.action = 'delete';
-      deleteBtn.dataset.taskId = task.id;
-      deleteBtn.setAttribute('aria-label', `Delete "${task.name}"`);
-      deleteBtn.appendChild(createSvgIcon(['M5 7H19', 'M9 7V5H15V7', 'M9 11V16', 'M15 11V16', 'M7 7L8 19H16L17 7']));
-      const deleteText = document.createElement('span');
-      deleteText.textContent = 'Delete';
-      deleteBtn.appendChild(deleteText);
-
-      actions.append(editBtn, deleteBtn);
-      footer.appendChild(actions);
-
-      card.append(top, footer);
-      this.els.cardsContainer.appendChild(card);
-    }
-  }
-
-  private createBadge(task: Task, today: string): HTMLElement {
-    const status = getStatusLabel(task, today);
-    const badge = document.createElement('span');
-    badge.className = `badge ${status.className}`;
-    const dot = document.createElement('span');
-    dot.className = 'badge-dot';
-    dot.setAttribute('aria-hidden', 'true');
-    const text = document.createElement('span');
-    text.textContent = status.label;
-    badge.append(dot, text);
-    return badge;
   }
 
   private renderEmptyState(visibleCount: number, viewState: TaskListViewState): void {
@@ -308,7 +219,6 @@ export class TaskListComponent {
 
     const hasSearch = viewState.search.trim().length > 0;
 
-    // Search takes precedence when a query is active.
     if (hasSearch) {
       this.els.emptyTitle.textContent = 'No matching tasks found';
       this.els.emptyMessage.textContent = 'Try a different keyword, clear the search, or switch views.';

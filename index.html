@@ -24,18 +24,11 @@
       <div class="sidebar-top">
         <div class="brand" aria-label="TaskFlow home">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="logoGradient" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#F2D388"/>
-                  <stop offset="1" stop-color="#E0A800"/>
-                </linearGradient>
-              </defs>
-              <rect x="2.5" y="2.5" width="19" height="19" rx="6" fill="url(#logoGradient)"/>
-              <path d="M7.5 12.2L10.2 14.9L16.8 8.4" stroke="#3C096C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M7.5 8.2H12.2" stroke="#5A2D72" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </div>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2.5" y="2.5" width="19" height="19" rx="6" fill="#0BAA35"/>
+                <path d="M7.2 12.2L10.1 15.1L16.8 8.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
           <div class="brand-text">
             <span class="brand-name">TaskFlow</span>
             <span class="brand-tagline">Productivity workspace</span>
@@ -304,27 +297,9 @@
             <span class="filter-chip filter-chip-muted" id="active-search-chip" hidden></span>
           </div>
 
-          <!-- Desktop table -->
-          <div class="table-wrap" id="table-wrap">
-            <table class="task-table">
-              <thead>
-                <tr>
-                  <th scope="col" class="col-status">Done</th>
-                  <th scope="col" class="col-name">Task</th>
-                  <th scope="col" class="col-due">Due date</th>
-                  <th scope="col" class="col-badge">Status</th>
-                  <th scope="col" class="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="task-table-body">
-                <!-- Tasks rendered by JS -->
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Mobile cards -->
-          <div class="task-cards" id="task-cards" aria-label="Task list">
-            <!-- Tasks rendered by JS -->
+          <!-- Task list -->
+          <div class="task-list" id="task-list" aria-label="Task list" role="list">
+            <!-- Tasks rendered by TypeScript -->
           </div>
 
           <!-- Empty state -->

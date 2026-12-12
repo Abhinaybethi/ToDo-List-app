@@ -206,11 +206,10 @@ class TaskFlowApp {
 
     this.taskList = new TaskListComponent(
       {
-        tableBody: this.getElement<HTMLTableSectionElement>('task-table-body'),
-        cardsContainer: this.getElement<HTMLElement>('task-cards'),
+        listContainer: this.getElement<HTMLElement>('task-list'),
         emptyState: this.getElement<HTMLElement>('empty-state'),
-        emptyTitle: this.getElement<HTMLElement>('empty-title'),
-        emptyMessage: this.getElement<HTMLElement>('empty-message'),
+        emptyTitle: this.getElement<HTMLElement>('empty-state-title'),
+        emptyMessage: this.getElement<HTMLElement>('empty-state-message'),
         emptyCreateBtn: this.getElement<HTMLButtonElement>('empty-create-btn'),
         resultsPill: this.getElement<HTMLElement>('results-pill')
       },
@@ -221,6 +220,37 @@ class TaskFlowApp {
         onEmptyCreate: () => this.taskForm.openCreate(getTodayLocalDateString())
       }
     );
+
+    this.taskForm = new TaskFormComponent(
+      {
+        modal: this.getElement<HTMLElement>('task-modal'),
+        backdrop: this.getElement<HTMLElement>('task-modal-backdrop'),
+        closeBtn: this.getElement<HTMLButtonElement>('task-modal-close'),
+        cancelBtn: this.getElement<HTMLButtonElement>('task-cancel-btn'),
+        form: this.getElement<HTMLFormElement>('task-form'),
+        idInput: this.getElement<HTMLInputElement>('task-id'),
+        nameInput: this.getElement<HTMLInputElement>('task-name'),
+        dueDateInput: this.getElement<HTMLInputElement>('task-due-date'),
+        nameError: this.getElement<HTMLElement>('task-name-error'),
+        dueDateError: this.getElement<HTMLElement>('task-due-date-error'),
+        formFeedback: this.getElement<HTMLElement>('task-form-feedback'),
+        title: this.getElement<HTMLElement>('task-modal-title'),
+        subtitle: this.getElement<HTMLElement>('task-modal-subtitle'),
+        eyebrow: this.getElement<HTMLElement>('task-modal-eyebrow'),
+        submitLabel: this.getElement<HTMLElement>('task-submit-btn-label'),
+        nameCount: this.getElement<HTMLElement>('task-name-count')
+      },
+      {
+        onSubmit: (draft, editingId) => this.handleTaskFormSubmit(draft, editingId),
+        onSuccess: (result, mode) => {
+          if (result.task) {
+            this.toasts.show(mode === 'create' ? 'Task created successfully.' : 'Task updated successfully.', 'success');
+          }
+          this.render();
+        }
+      }
+    );
+
   }
 
   public init(): void {
@@ -678,8 +708,8 @@ class TaskFlowApp {
   /* Theme */
   private applyInitialTheme(): void {
     const stored = this.storage.loadTheme();
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = stored ?? (prefersDark ? 'dark' : 'light');
+    // Default to light mode for new users; preserve saved theme preference.
+    const theme = stored ?? 'light';
     this.applyTheme(theme, false);
   }
 
